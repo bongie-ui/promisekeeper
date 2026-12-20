@@ -41,7 +41,7 @@ modules:
   rovo:agent:
     - key: promisekeeper-agent
       name: PromiseKeeper
-      icon: resource:agent-icon;promisekeeper.svg
+      icon: resource:agent-icon;promisekeeper.png
       description: Tracks what your company promised customers and whether the Jira
         work behind each promise will land in time. Drafts honest customer
         updates.
