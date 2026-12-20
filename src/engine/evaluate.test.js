@@ -203,3 +203,13 @@ test('summary and reliability per customer', () => {
   assert.equal(rows[1].reliability, 50);
   assert.equal(rows[1].nextDue, '2026-03-10');
 });
+
+test('renegotiated promise is judged against the current dueDate, not originalDueDate', () => {
+  // Originally promised 1 Mar, renegotiated to 15 Mar, delivered 10 Mar: still kept.
+  const renegotiated = promise({ originalDueDate: '2026-03-01', dueDate: '2026-03-15' });
+  const delivered = run(renegotiated, work({ statusCategory: 'done', resolutionDate: '2026-03-10T09:00:00.000Z' }));
+  assert.equal(delivered.status, STATUS.KEPT);
+  // Before delivery, a sprint ending 12 Mar is on track for the new date even though it misses the original.
+  const open = evaluatePromise({ promise: { ...renegotiated }, work: work({ sprint: { name: 'S', state: 'active', endDate: '2026-03-12T12:00:00Z' } }), today: '2026-02-20' });
+  assert.equal(open.status, STATUS.ON_TRACK);
+});

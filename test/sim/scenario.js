@@ -2,7 +2,7 @@ import * as service from '../../src/service.js';
 import { onIssueUpdated, onSchedule } from '../../src/triggers.js';
 import * as actions from '../../src/actions.js';
 import { handler } from '../../src/resolvers.js';
-import { addDays, todayIso } from '../../src/engine/dates.js';
+import { addDays, todayIso, formatDate } from '../../src/engine/dates.js';
 import assert from 'node:assert/strict';
 
 const J = globalThis.__jira; const t = todayIso();
@@ -89,6 +89,23 @@ console.log('   removed sample promises:', removed.data.removed);
 assert.equal(removed.data.removed, 8);
 const final = await service.ledger();
 assert.equal(final.promises.length, 2);
+
+// 8b. Renegotiate: the original date is kept once, history records it, and the agent action finds it by customer
+J.issues.get('OTHER-9').duedate = addDays(t, 20);
+const p3 = await service.createPromise({ customer: 'Zimtel', commitment: 'Settlement report', dueDate: addDays(t, 10), deliveringIssueKey: 'OTHER-9', sourceIssueKey: 'SUP-1' }, 'am-1');
+assert.equal(p3.status, 'AT_RISK');
+const r1 = await handler.renegotiatePromise({ payload: { id: p3.id, newDueDate: addDays(t, 25), note: 'Agreed on a call' }, context: { accountId: 'am-1' } });
+assert.equal(r1.ok, true, r1.error);
+assert.equal(r1.data.originalDueDate, addDays(t, 10));
+assert.equal(r1.data.status, 'ON_TRACK');
+assert.equal(r1.data.history.find((h) => h.type === 'renegotiated').note, 'Agreed on a call');
+const r2 = await actions.renegotiatePromise({ customer: 'zimtel', newDueDate: addDays(t, 30) }, { principal: { accountId: 'am-1' } });
+assert.equal(r2.renegotiated, true, r2.error);
+assert.equal(r2.originallyPromised, formatDate(addDays(t, 10))); // unchanged after a second renegotiation
+console.log('8b. renegotiated:', r2.originallyPromised, '→', r2.nowPromised, '|', r1.data.status);
+const badDate = await handler.renegotiatePromise({ payload: { id: p3.id, newDueDate: 'soon' }, context: { accountId: 'am-1' } });
+assert.equal(badDate.ok, false);
+await service.withdraw(p3.id, 'am-1');
 
 // 9. Withdraw + errors
 const w = await handler.withdrawPromise({ payload: { id: p2.id }, context: { accountId: 'am-1' } });

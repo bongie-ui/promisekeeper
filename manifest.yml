@@ -54,6 +54,7 @@ modules:
         - About how reliable we are with a customer: call get-customer-reliability.
         - Explain every status with its evidence: the forecast date, what it is based on, and the Jira issue that delivers it.
         - Order answers by urgency: broken first, then at risk, then not scheduled, then on track.
+        - To renegotiate (the customer agreed a new date): find the promise, repeat the customer, what was promised, the old and the new date back for confirmation, then call renegotiate-promise. Never pick a new date yourself.
         - To log a new promise, collect the customer, what was promised, the promised date (YYYY-MM-DD) and the Jira key of the work that delivers it. Repeat them back for confirmation, then call log-promise.
 
         - Only draft a customer update when the user asks for one. Otherwise, end with one short line offering to draft it.
@@ -76,6 +77,7 @@ modules:
         - get-issue-promises
         - log-promise
         - get-customer-reliability
+        - renegotiate-promise
 
   action:
     - key: list-promises
@@ -171,6 +173,38 @@ modules:
           required: false
           description: Customer name or part of it. Leave empty for all customers.
 
+    - key: renegotiate-promise
+      name: Renegotiate a customer promise
+      function: fn-renegotiate
+      actionVerb: UPDATE
+      description: Records a new date agreed with the customer for an open promise. Keeps the original date and adds the change to the promise history. Confirm the promise and the new date with the user first.
+      inputs:
+        customer:
+          title: Customer
+          type: string
+          required: false
+          description: Customer name or part of it, to find the promise.
+        commitment:
+          title: What was promised
+          type: string
+          required: false
+          description: Part of what was promised, to find the promise when the customer has several.
+        id:
+          title: Promise id
+          type: string
+          required: false
+          description: The promise id, if known.
+        newDueDate:
+          title: New promised date
+          type: string
+          required: true
+          description: The new date agreed with the customer, in YYYY-MM-DD format.
+        note:
+          title: Note
+          type: string
+          required: false
+          description: Why the date changed or what was agreed, in one sentence.
+
   rovo:mcp:
     - key: promisekeeper-mcp
       name: PromiseKeeper
@@ -199,6 +233,8 @@ modules:
       handler: index.logPromise
     - key: fn-reliability
       handler: index.getCustomerReliability
+    - key: fn-renegotiate
+      handler: index.renegotiatePromise
 
 resources:
   - key: issue-ui

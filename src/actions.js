@@ -23,6 +23,7 @@ function view(p) {
     deliveredBy: `${p.deliveringIssueKey}${p.deliveringSummary ? ` (${p.deliveringSummary})` : ''}`,
     madeOn: p.sourceIssueKey,
     ownerAccountId: p.ownerAccountId,
+    originallyPromised: p.originalDueDate ? formatDate(p.originalDueDate) : null,
     lastChange: p.history?.[0] ? { from: p.history[0].from, to: p.history[0].to, change: p.history[0].change, at: p.history[0].at } : null,
   };
 }
@@ -115,6 +116,20 @@ export async function getCustomerReliability(payload) {
         keptOnTimeRate: r.reliability === null ? 'no delivered promises yet' : `${r.reliability}%`,
         nextPromiseDue: r.nextDue ? formatDate(r.nextDue) : null,
       })),
+    };
+  });
+}
+
+export async function renegotiatePromise(payload, context) {
+  return wrap(async () => {
+    const found = await service.findOpenPromise({ id: payload?.id, customer: payload?.customer, commitment: payload?.commitment });
+    if (!found) return { error: 'That promise no longer exists.' };
+    const p = await service.renegotiate({ id: found.id, newDueDate: payload?.newDueDate, note: payload?.note }, accountIdOf(payload, context));
+    return {
+      renegotiated: true,
+      originallyPromised: formatDate(p.originalDueDate),
+      nowPromised: formatDate(p.dueDate),
+      promise: view(p),
     };
   });
 }

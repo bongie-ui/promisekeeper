@@ -32,6 +32,7 @@ resolver.define(
 
 resolver.define('recheckPromise', safe(({ payload, context }) => service.recheckOne(payload.id, context.accountId)));
 resolver.define('withdrawPromise', safe(({ payload, context }) => service.withdraw(payload.id, context.accountId)));
+resolver.define('renegotiatePromise', safe(({ payload, context }) => service.renegotiate(payload, context.accountId)));
 resolver.define('getLedger', safe(() => service.ledger()));
 resolver.define(
   'recheckAll',

@@ -167,6 +167,38 @@ export async function withdraw(id, actorAccountId) {
   return p;
 }
 
+/** Record a new date agreed with the customer. The original date is kept, once, for the record. */
+export async function renegotiate({ id, newDueDate, note }, actorAccountId) {
+  const p = await store.getPromise(id);
+  if (!p) throw new UserError('That promise no longer exists.');
+  if (!STATUS_META[p.status]?.open) throw new UserError('Only open promises can be renegotiated.');
+  const to = String(newDueDate || '').trim();
+  if (!isValidIsoDate(to)) throw new UserError('Pick the new date agreed with the customer (YYYY-MM-DD).');
+  if (to === p.dueDate) throw new UserError('That is already the promised date.');
+  const cleanNote = String(note || '').trim().slice(0, 300) || null;
+  const from = p.dueDate;
+  if (!p.originalDueDate) p.originalDueDate = from;
+  p.dueDate = to;
+  p.history = [
+    { at: new Date().toISOString(), type: 'renegotiated', from, to, note: cleanNote, by: actorAccountId || null, cause: 'renegotiated' },
+    ...(p.history || []),
+  ].slice(0, HISTORY_LIMIT);
+  await store.savePromise(p);
+  await recheck([p], { cause: 'renegotiated', actorAccountId });
+  return store.getPromise(id);
+}
+
+/** Find one open promise by id, or by customer and (part of) what was promised. */
+export async function findOpenPromise({ id, customer, commitment }) {
+  if (id) return store.getPromise(id);
+  const has = (a, b) => String(a || '').toLowerCase().includes(String(b || '').toLowerCase().trim());
+  const open = (await store.listPromises()).filter((p) => STATUS_META[p.status]?.open);
+  const hits = open.filter((p) => (!customer || has(p.customer, customer)) && (!commitment || has(p.commitment, commitment)));
+  if (hits.length === 1) return hits[0];
+  if (hits.length === 0) throw new UserError('No open promise matches that customer and description.');
+  throw new UserError(`More than one open promise matches: ${hits.map((p) => `${p.customer}: "${p.commitment}"`).join('; ')}. Say which one.`);
+}
+
 function sortForDisplay(list) {
   return [...list].sort(
     (a, b) => severity(b.status) - severity(a.status) || String(a.dueDate).localeCompare(String(b.dueDate))
