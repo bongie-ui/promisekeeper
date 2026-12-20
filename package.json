@@ -9,7 +9,8 @@
     "test": "node --test src/engine/*.test.js",
     "lint": "forge lint",
     "test:sim": "esbuild test/sim/scenario.js --bundle --platform=node --format=esm --outfile=test/sim/.run.mjs --alias:@forge/api=./test/sim/mock-api.js --alias:@forge/kvs=./test/sim/mock-kvs.js --alias:@forge/resolver=./test/sim/mock-resolver.js --log-level=warning && node test/sim/.run.mjs",
-    "check": "npm test && npm run test:sim"
+    "check": "npm test && npm run test:sim",
+    "seed": "node scripts/seed-demo.mjs"
   },
   "dependencies": {
     "@forge/api": "^8.6.1",
