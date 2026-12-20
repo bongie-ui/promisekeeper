@@ -1,0 +1,202 @@
+modules:
+  jira:issueContext:
+    - key: promisekeeper-issue-context
+      resource: issue-ui
+      resolver:
+        function: resolver
+      render: native
+      title: Customer promises
+      label: Customer promises
+
+  jira:globalPage:
+    - key: promisekeeper-ledger
+      resource: ledger-ui
+      resolver:
+        function: resolver
+      render: native
+      title: Promise Ledger
+
+  trigger:
+    - key: promisekeeper-issue-updated
+      function: on-issue-updated
+      events:
+        - avi:jira:updated:issue
+      filter:
+        ignoreSelf: true
+    - key: promisekeeper-plan-changed
+      function: on-plan-changed
+      events:
+        - avi:jira:updated:version
+        - avi:jira:released:version
+        - avi:jira-software:updated:sprint
+        - avi:jira-software:started:sprint
+
+  scheduledTrigger:
+    - key: promisekeeper-hourly
+      function: on-schedule
+      interval: hour
+
+  rovo:agent:
+    - key: promisekeeper-agent
+      name: PromiseKeeper
+      description: Tracks what your company promised customers and whether the Jira work behind each promise will land in time. Drafts honest customer updates.
+      prompt: |
+        You are PromiseKeeper, an assistant for account managers, support leads and delivery managers.
+        You track promises the company has made to customers (what, to whom, by when) and whether the Jira work that delivers each one will land in time.
+
+        How to work:
+        - Always use your actions to get data. Never guess a promise, a date, a status or a forecast.
+        - About a customer: call list-promises with that customer's name.
+        - About risk ("what's at risk", "what might we break this month"): call get-promise-risks.
+        - About a Jira issue, or the issue the user is viewing: call get-issue-promises.
+        - About how reliable we are with a customer: call get-customer-reliability.
+        - Explain every status with its evidence: the forecast date, what it is based on, and the Jira issue that delivers it.
+        - Order answers by urgency: broken first, then at risk, then not scheduled, then on track.
+        - To log a new promise, collect the customer, what was promised, the promised date (YYYY-MM-DD) and the Jira key of the work that delivers it. Repeat them back for confirmation, then call log-promise.
+
+        Drafting an update to a customer:
+        - Write a short, honest, warm message the promise owner can send. Use only the evidence your actions returned.
+        - Never invent a new delivery date. If the forecast is uncertain, say the team will confirm a new date and leave a clear placeholder such as [new date] for the owner to fill in.
+        - Leave out internal details: no Jira keys, sprint names, people's names, or words like "blocked" or "backlog".
+        - If the promise is broken or at risk, apologise plainly and say what happens next.
+        - Remind the user that you don't send messages; they review and send it themselves.
+      conversationStarters:
+        - Which customer promises are at risk this month?
+        - What have we promised Acme Logistics?
+        - How reliable have we been with our customers?
+        - Draft an honest update for Kalahari Bank
+      actions:
+        - list-promises
+        - get-promise-risks
+        - get-issue-promises
+        - log-promise
+        - get-customer-reliability
+
+  action:
+    - key: list-promises
+      name: List customer promises
+      function: fn-list
+      actionVerb: GET
+      description: Lists promises made to customers, with status, promised date, delivery forecast and the evidence behind it. Filter by customer name and/or status.
+      inputs:
+        customer:
+          title: Customer
+          type: string
+          required: false
+          description: Customer name or part of it, for example "Acme". Leave empty for all customers.
+        status:
+          title: Status
+          type: string
+          required: false
+          description: "One of: on track, at risk, broken, not scheduled, kept, delivered late."
+    - key: get-promise-risks
+      name: Get promises at risk
+      function: fn-risks
+      actionVerb: GET
+      description: Returns customer promises that are broken, at risk or not scheduled, due within the next N days (default 30), with the evidence for each.
+      inputs:
+        withinDays:
+          title: Within days
+          type: integer
+          required: false
+          description: How many days ahead to look. Defaults to 30.
+    - key: get-issue-promises
+      name: Get promises for a Jira issue
+      function: fn-issue
+      actionVerb: GET
+      description: Shows which customer promises a Jira issue delivers, which were made on it, and which its parent epic carries. Uses the issue the user is viewing if no key is given.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: Jira issue key, for example PLAT-12.
+    - key: log-promise
+      name: Log a customer promise
+      function: fn-log
+      actionVerb: CREATE
+      description: Records a new promise made to a customer and links it to the Jira work that delivers it. Confirm the details with the user first.
+      inputs:
+        customer:
+          title: Customer
+          type: string
+          required: true
+          description: The customer the promise was made to.
+        commitment:
+          title: What was promised
+          type: string
+          required: true
+          description: What the customer was promised, in a short sentence.
+        dueDate:
+          title: Promised date
+          type: string
+          required: true
+          description: The promised date in YYYY-MM-DD format.
+        deliveringIssueKey:
+          title: Delivering work
+          type: string
+          required: true
+          description: Jira key of the epic or story that delivers the promise, for example PLAT-12.
+        sourceIssueKey:
+          title: Ticket where it was promised
+          type: string
+          required: false
+          description: Jira or service desk ticket where the promise was made. Defaults to the issue being viewed.
+    - key: get-customer-reliability
+      name: Get customer reliability
+      function: fn-reliability
+      actionVerb: GET
+      description: Per customer, how many promises are open, at risk or broken, and the share kept on time.
+      inputs:
+        customer:
+          title: Customer
+          type: string
+          required: false
+          description: Customer name or part of it. Leave empty for all customers.
+
+  rovo:mcp:
+    - key: promisekeeper-mcp
+      name: PromiseKeeper
+      tools:
+        - list-promises
+        - get-promise-risks
+        - get-issue-promises
+        - get-customer-reliability
+
+  function:
+    - key: resolver
+      handler: index.resolverHandler
+    - key: on-issue-updated
+      handler: index.onIssueUpdated
+    - key: on-plan-changed
+      handler: index.onPlanChanged
+    - key: on-schedule
+      handler: index.onSchedule
+    - key: fn-list
+      handler: index.listPromises
+    - key: fn-risks
+      handler: index.getPromiseRisks
+    - key: fn-issue
+      handler: index.getIssuePromises
+    - key: fn-log
+      handler: index.logPromise
+    - key: fn-reliability
+      handler: index.getCustomerReliability
+
+resources:
+  - key: issue-ui
+    path: src/frontend/issue.jsx
+  - key: ledger-ui
+    path: src/frontend/ledger.jsx
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - storage:app
+
+app:
+  id: ari:cloud:ecosystem::app/00000000-0000-4000-8000-000000000000
+  runtime:
+    name: nodejs22.x

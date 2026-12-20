@@ -1,0 +1,25 @@
+{
+  "name": "promisekeeper",
+  "version": "1.0.0",
+  "description": "PromiseKeeper for Jira: track what your company promised customers and catch broken promises before the customer does.",
+  "main": "src/index.js",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test src/engine/*.test.js",
+    "lint": "forge lint",
+    "test:sim": "esbuild test/sim/scenario.js --bundle --platform=node --format=esm --outfile=test/sim/.run.mjs --alias:@forge/api=./test/sim/mock-api.js --alias:@forge/kvs=./test/sim/mock-kvs.js --alias:@forge/resolver=./test/sim/mock-resolver.js --log-level=warning && node test/sim/.run.mjs",
+    "check": "npm test && npm run test:sim"
+  },
+  "dependencies": {
+    "@forge/api": "^8.6.1",
+    "@forge/bridge": "^7.5.1",
+    "@forge/kvs": "^2.1.5",
+    "@forge/react": "^12.6.2",
+    "@forge/resolver": "^2.0.2",
+    "react": "^18.2.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

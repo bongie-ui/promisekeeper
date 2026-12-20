@@ -1,0 +1,79 @@
+// Builds the internal Jira comments PromiseKeeper posts when a promise gets worse.
+
+import { STATUS_META } from './engine/evaluate.js';
+import { formatDate } from './engine/dates.js';
+
+const text = (t, marks) => (marks ? { type: 'text', text: t, marks } : { type: 'text', text: t });
+const strong = (t) => text(t, [{ type: 'strong' }]);
+const em = (t) => text(t, [{ type: 'em' }]);
+const mention = (accountId) => ({ type: 'mention', attrs: { id: accountId } });
+const para = (...content) => ({ type: 'paragraph', content: content.filter(Boolean) });
+const doc = (...content) => ({ version: 1, type: 'doc', content });
+
+const ICON = { AT_RISK: '⚠️', BROKEN: '🔴', KEPT_LATE: '🟠' };
+
+/** Comment for the ticket where the promise was made (the owner's view). */
+export function ownerAlert(promise, { change, changedKey } = {}) {
+  const meta = STATUS_META[promise.status];
+  const ev = promise.evaluation || {};
+  return doc(
+    para(
+      text(`${ICON[promise.status] || '⚠️'} `),
+      promise.ownerAccountId ? mention(promise.ownerAccountId) : null,
+      text(' the promise to '),
+      strong(promise.customer),
+      text(' is now '),
+      strong(meta.label.toLowerCase()),
+      text('.')
+    ),
+    para(
+      text('Promised: '),
+      em(`"${promise.commitment}"`),
+      text(` by ${formatDate(promise.dueDate)}. Delivered by ${promise.deliveringIssueKey}.`)
+    ),
+    para(strong('Why: '), text((ev.reasons || [])[0] || 'The delivery forecast changed.')),
+    change ? para(strong('What changed: '), text(`${changedKey || promise.deliveringIssueKey}: ${change}`)) : null,
+    para(em('PromiseKeeper · internal note, not visible to the customer.'))
+  );
+}
+
+/** Comment for the delivering work (the engineer's view). */
+export function workAlert(promise, { actorAccountId, change } = {}) {
+  const ev = promise.evaluation || {};
+  return doc(
+    para(
+      text(`${ICON[promise.status] || '⚠️'} `),
+      actorAccountId ? mention(actorAccountId) : null,
+      text(actorAccountId ? ' this change affects a customer promise. ' : 'A customer promise is affected. '),
+      strong(promise.customer),
+      text(` was promised "${promise.commitment}" by ${formatDate(promise.dueDate)}.`)
+    ),
+    para(text((ev.reasons || [])[0] || ''), change ? text(` (Change: ${change})`) : null),
+    para(
+      text('The promise owner '),
+      promise.ownerAccountId ? mention(promise.ownerAccountId) : text('(unassigned)'),
+      text(` has been notified on ${promise.sourceIssueKey}.`)
+    ),
+    para(em('PromiseKeeper'))
+  );
+}
+
+const TRACKED_FIELDS = {
+  Sprint: 'Sprint',
+  'Fix Version': 'Fix version',
+  duedate: 'Due date',
+  status: 'Status',
+  Flagged: 'Flagged',
+  IssueParentAssociation: 'Parent',
+  Parent: 'Parent',
+  resolution: 'Resolution',
+};
+
+/** "Sprint: Sprint 14 → Sprint 15; Due date: 2026-03-10 → 2026-03-20" */
+export function describeChange(changelog) {
+  const items = changelog?.items || [];
+  const parts = items
+    .filter((i) => TRACKED_FIELDS[i.field])
+    .map((i) => `${TRACKED_FIELDS[i.field]}: ${i.fromString || 'none'} → ${i.toString || 'none'}`);
+  return parts.length ? parts.slice(0, 3).join('; ') : null;
+}
