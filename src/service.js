@@ -3,7 +3,7 @@
 import { evaluatePromise, shouldAlert, summarise, byCustomer, severity, STATUS, STATUS_META } from './engine/evaluate.js';
 import { todayIso, addDays, isValidIsoDate } from './engine/dates.js';
 import * as store from './store.js';
-import { loadWork, getParentKey, addInternalComment, getStandardIssueType, createIssue, transitionToDone, ISSUE_KEY } from './jira.js';
+import { loadWork, getParentKey, addInternalComment, getStandardIssueType, createIssue, assignIssue, transitionToDone, ISSUE_KEY } from './jira.js';
 import { ownerAlert, workAlert } from './notify.js';
 
 const HISTORY_LIMIT = 25;
@@ -210,16 +210,17 @@ export async function loadSampleData(projectKeyInput, actorAccountId) {
 
   const t = todayIso();
   const specs = [
-    { summary: 'Bulk CSV export of shipment history', due: addDays(t, 9), customer: 'Acme Logistics', promised: addDays(t, 14), commitment: 'Bulk export of shipment history as CSV' },
-    { summary: 'Single sign-on with Azure AD', due: addDays(t, 24), customer: 'Kalahari Bank', promised: addDays(t, 12), commitment: 'SSO with their Azure AD tenant before their security audit' },
-    { summary: 'Mobile money settlement report', due: addDays(t, -1), customer: 'Zimtel', promised: addDays(t, -3), commitment: 'Daily mobile-money settlement report' },
-    { summary: 'Webhook retries with back-off', due: addDays(t, -2), customer: 'Acme Logistics', promised: addDays(t, 2), commitment: 'Automatic webhook retries', done: true },
+    { summary: 'Bulk CSV export of consignment history', due: addDays(t, 9), customer: 'Acme Logistics', promised: addDays(t, 14), commitment: 'Bulk CSV export of consignments for the Harare and Bulawayo depots' },
+    { summary: 'Single sign-on with Azure AD', due: addDays(t, 24), customer: 'Kalahari Bank', promised: addDays(t, 12), commitment: 'SSO with their Azure AD tenant before their compliance audit in Harare' },
+    { summary: 'Mobile money settlement report (ZiG and USD)', due: addDays(t, -1), customer: 'Zimtel', promised: addDays(t, -3), commitment: 'Daily mobile-money settlement report in ZiG and USD' },
+    { summary: 'Webhook retries for the Beitbridge tracking feed', due: addDays(t, -2), customer: 'Acme Logistics', promised: addDays(t, 2), commitment: 'Automatic retries for the Beitbridge border tracking webhooks', done: true },
   ];
 
   const created = [];
   const warnings = [];
   for (const s of specs) {
     const issue = await createIssue({ projectKey, issueTypeId: type.id, summary: s.summary, dueDate: s.due });
+    await assignIssue(issue.key, actorAccountId);
     if (issue.dueDateSkipped) warnings.push(`${issue.key}: the create screen has no Due date field, so this one shows as "not scheduled".`);
     if (s.done && !(await transitionToDone(issue.key))) warnings.push(`${issue.key}: couldn't move it to Done.`);
     const p = await createPromise(

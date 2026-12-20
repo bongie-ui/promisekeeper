@@ -69,11 +69,18 @@ const TRACKED_FIELDS = {
   resolution: 'Resolution',
 };
 
+/** Jira writes dates in changelogs as "2027-01-13 00:00:00.0"; show them as "13 Jan 2027". */
+function changeValue(v) {
+  if (!v) return 'none';
+  const m = /^(\d{4}-\d{2}-\d{2})(?:[ T]00:00:00(?:\.0+)?)?$/.exec(String(v).trim());
+  return m ? formatDate(m[1]) : v;
+}
+
 /** "Sprint: Sprint 14 → Sprint 15; Due date: 2026-03-10 → 2026-03-20" */
 export function describeChange(changelog) {
   const items = changelog?.items || [];
   const parts = items
     .filter((i) => TRACKED_FIELDS[i.field])
-    .map((i) => `${TRACKED_FIELDS[i.field]}: ${i.fromString || 'none'} → ${i.toString || 'none'}`);
+    .map((i) => `${TRACKED_FIELDS[i.field]}: ${changeValue(i.fromString)} → ${changeValue(i.toString)}`);
   return parts.length ? parts.slice(0, 3).join('; ') : null;
 }

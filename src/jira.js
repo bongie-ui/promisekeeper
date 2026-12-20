@@ -146,6 +146,17 @@ export async function createIssue({ projectKey, issueTypeId, summary, dueDate })
   }
 }
 
+/** Assign an issue. Returns false if Jira refuses (e.g. the user can't be assigned in that project). */
+export async function assignIssue(issueKey, accountId) {
+  if (!accountId) return false;
+  try {
+    await call(route`/rest/api/3/issue/${issueKey}/assignee`, { method: 'PUT', body: JSON.stringify({ accountId }) });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function transitionToDone(issueKey) {
   const data = await call(route`/rest/api/3/issue/${issueKey}/transitions`);
   const done = (data?.transitions || []).find((t) => t.to?.statusCategory?.key === 'done');
