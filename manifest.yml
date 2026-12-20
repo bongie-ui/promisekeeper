@@ -7,6 +7,8 @@ modules:
       render: native
       title: Customer promises
       label: Customer promises
+      dynamicProperties:
+        function: fn-panel-status
 
   jira:globalPage:
     - key: promisekeeper-ledger
@@ -235,6 +237,8 @@ modules:
       handler: index.getCustomerReliability
     - key: fn-renegotiate
       handler: index.renegotiatePromise
+    - key: fn-panel-status
+      handler: index.panelStatus
 
 resources:
   - key: issue-ui

@@ -107,6 +107,13 @@ const badDate = await handler.renegotiatePromise({ payload: { id: p3.id, newDueD
 assert.equal(badDate.ok, false);
 await service.withdraw(p3.id, 'am-1');
 
+// 8c. Collapsed panel status: worst first, counted
+const { panelStatus } = await import('../../src/panelStatus.js');
+const ps = await panelStatus({ extension: { issue: { key: 'SUP-1' } } });
+console.log('8c. collapsed panel on SUP-1:', JSON.stringify(ps.status?.value || null));
+assert.ok(ps.status?.value?.label);
+assert.deepEqual(await panelStatus({ extension: { issue: { key: 'OTHER-404' } } }), {});
+
 // 9. Withdraw + errors
 const w = await handler.withdrawPromise({ payload: { id: p2.id }, context: { accountId: 'am-1' } });
 assert.equal(w.data.status, 'WITHDRAWN');
