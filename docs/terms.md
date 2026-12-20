@@ -14,4 +14,4 @@ These terms cover your use of PromiseKeeper, an app for Jira and Jira Service Ma
 8. **Stopping.** You can stop using the app at any time by uninstalling it.
 9. **Changes.** We may update these terms. The date at the top shows the latest version.
 
-Contact: **[support contact]**.
+Contact: fuyanabonginkosi@gmail.com.

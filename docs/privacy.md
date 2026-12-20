@@ -50,6 +50,6 @@ If something fails, the app writes error messages to Forge logs. These can inclu
 
 ## Contact
 
-Questions or requests about your data: **[support contact]**.
+Questions or requests about your data: fuyanabonginkosi@gmail.com.
 
 We may update this policy. The date at the top shows the latest version.
