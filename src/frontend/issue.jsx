@@ -49,7 +49,7 @@ function PromiseForm({ issueKey, accountId, onSaved, onCancel }) {
           Customer
           <RequiredAsterisk />
         </Label>
-        <Textfield id="pk-customer" placeholder="e.g. Acme Logistics" value={customer} onChange={(e) => setCustomer(e.target.value)} />
+        <Textfield id="pk-customer" placeholder="e.g. Acme Logistics" defaultValue="" onChange={(e) => setCustomer(e.target.value)} />
       </Stack>
       <Stack space="space.050">
         <Label labelFor="pk-commitment">
@@ -59,7 +59,7 @@ function PromiseForm({ issueKey, accountId, onSaved, onCancel }) {
         <TextArea
           id="pk-commitment"
           placeholder="e.g. Bulk CSV export of shipment history"
-          value={commitment}
+          defaultValue=""
           onChange={(e) => setCommitment(e.target.value)}
         />
       </Stack>
@@ -78,7 +78,7 @@ function PromiseForm({ issueKey, accountId, onSaved, onCancel }) {
         <Textfield
           id="pk-delivering"
           placeholder="e.g. PLAT-12 (an epic or a story)"
-          value={deliveringIssueKey}
+          defaultValue={issueKey}
           onChange={(e) => setDeliveringIssueKey(e.target.value)}
         />
         <Text size="small" color="color.text.subtlest">

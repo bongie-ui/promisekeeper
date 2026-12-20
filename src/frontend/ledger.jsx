@@ -237,7 +237,7 @@ function SetupTab({ reload }) {
         <Inline space="space.100" alignBlock="end">
           <Stack space="space.050">
             <Label labelFor="pk-project">Project key</Label>
-            <Textfield id="pk-project" placeholder="e.g. PLAT" value={projectKey} onChange={(e) => setProjectKey(e.target.value)} />
+            <Textfield id="pk-project" placeholder="e.g. PLAT" defaultValue="" onChange={(e) => setProjectKey(e.target.value)} />
           </Stack>
           <Button
             appearance="primary"
@@ -348,7 +348,7 @@ function App() {
           label="Kept on time"
           value={summary.reliability === null ? '—' : `${summary.reliability}%`}
           tone={summary.reliability !== null && summary.reliability >= 80 ? 'success' : 'neutral'}
-          hint={`${c.KEPT} kept · ${c.KEPT_LATE} late`}
+          hint={`${c.KEPT} kept · ${c.KEPT_LATE} late · ${c.BROKEN} broken`}
         />
       </Inline>
 
