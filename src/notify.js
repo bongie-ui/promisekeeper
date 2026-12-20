@@ -37,6 +37,27 @@ export function ownerAlert(promise, { change, changedKey } = {}) {
   );
 }
 
+/** Daily reminder on the ticket where the promise was made, when the promised date is close. */
+export function dueSoonNudge(promise, daysLeft) {
+  const meta = STATUS_META[promise.status];
+  const ev = promise.evaluation || {};
+  const when = daysLeft === 0 ? 'today' : daysLeft === 1 ? 'tomorrow' : `in ${daysLeft} days`;
+  return doc(
+    para(
+      text('⏰ '),
+      promise.ownerAccountId ? mention(promise.ownerAccountId) : null,
+      text(' the promise to '),
+      strong(promise.customer),
+      text(` is due ${when} (${formatDate(promise.dueDate)}) and isn't delivered yet. Status: `),
+      strong(meta.label.toLowerCase()),
+      text('.')
+    ),
+    para(text('Promised: '), em(`"${promise.commitment}"`), text(`. Delivered by ${promise.deliveringIssueKey}.`)),
+    (ev.reasons || [])[0] ? para(strong('Forecast: '), text(ev.reasons[0])) : null,
+    para(em('PromiseKeeper · daily reminder, internal note, not visible to the customer.'))
+  );
+}
+
 /** Comment for the delivering work (the engineer's view). */
 export function workAlert(promise, { actorAccountId, change } = {}) {
   const ev = promise.evaluation || {};

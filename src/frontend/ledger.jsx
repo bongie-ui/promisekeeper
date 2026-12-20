@@ -3,6 +3,7 @@ import ForgeReconciler, {
   Box,
   Button,
   DynamicTable,
+  EmptyState,
   Heading,
   Inline,
   Label,
@@ -57,7 +58,7 @@ const STATUS_OPTIONS = ['AT_RISK', 'BROKEN', 'NO_PLAN', 'ON_TRACK', 'KEPT', 'KEP
   value: s,
 }));
 
-function PromisesTab({ data, reload }) {
+function PromisesTab({ data, reload, onSetup }) {
   const [customer, setCustomer] = useState(null);
   const [status, setStatus] = useState(null);
   const [openOnly, setOpenOnly] = useState(false);
@@ -85,7 +86,7 @@ function PromisesTab({ data, reload }) {
       { key: 'due', content: 'Promised', isSortable: true },
       { key: 'forecast', content: 'Forecast', isSortable: true },
       { key: 'work', content: 'Delivered by' },
-      { key: 'owner', content: 'Owner' },
+      { key: 'owner', content: 'Promise owner' },
       { key: 'more', content: '' },
     ],
   };
@@ -113,6 +114,20 @@ function PromisesTab({ data, reload }) {
     ],
   }));
 
+  if (!data.promises.some((p) => p.status !== 'WITHDRAWN')) {
+    return (
+      <Stack space="space.200" alignInline="center">
+        <EmptyState
+          header="No customer promises yet"
+          description="PromiseKeeper links each promise you make to a customer to the Jira work that delivers it, and warns the promise owner when that work slips."
+        />
+        <Button appearance="primary" onClick={onSetup}>
+          Load sample data
+        </Button>
+      </Stack>
+    );
+  }
+
   return (
     <Stack space="space.200">
       <Inline space="space.200" alignBlock="end" shouldWrap>
@@ -138,7 +153,10 @@ function PromisesTab({ data, reload }) {
             placeholder="All statuses"
           />
         </Stack>
-        <Toggle id="pk-open-only" label="Open promises only" isChecked={openOnly} onChange={() => setOpenOnly(!openOnly)} />
+        <Inline space="space.050" alignBlock="center">
+          <Toggle id="pk-open-only" label="Open promises only" isChecked={openOnly} onChange={() => setOpenOnly(!openOnly)} />
+          <Label labelFor="pk-open-only">Open promises only</Label>
+        </Inline>
       </Inline>
 
       {selected ? (
@@ -304,6 +322,7 @@ function SetupTab({ reload }) {
 function App() {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
+  const [tab, setTab] = useState(0);
 
   const load = useCallback(async () => {
     try {
@@ -333,10 +352,12 @@ function App() {
   return (
     <Stack space="space.300">
       <Stack space="space.050">
-        <Heading size="xlarge">Promise Ledger</Heading>
         <Text color="color.text.subtle">
           Every promise your teams have made to customers, checked against the Jira work that has to deliver it.
           {data.lastChecked ? ` Last checked ${when(data.lastChecked)}.` : ''}
+        </Text>
+        <Text size="small" color="color.text.subtlest">
+          Open, at risk and broken count promises not yet delivered. Kept on time is the share delivered by the promised date.
         </Text>
       </Stack>
 
@@ -352,7 +373,7 @@ function App() {
         />
       </Inline>
 
-      <Tabs id="pk-tabs">
+      <Tabs id="pk-tabs" selected={tab} onChange={(i) => setTab(i)}>
         <TabList>
           <Tab>Promises</Tab>
           <Tab>Customers</Tab>
@@ -360,7 +381,7 @@ function App() {
         </TabList>
         <TabPanel>
           <Box xcss={panel}>
-            <PromisesTab data={data} reload={load} />
+            <PromisesTab data={data} reload={load} onSetup={() => setTab(2)} />
           </Box>
         </TabPanel>
         <TabPanel>

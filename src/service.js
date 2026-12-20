@@ -1,10 +1,10 @@
 // PromiseKeeper service layer: create, re-check, notify, list.
 
 import { evaluatePromise, shouldAlert, summarise, byCustomer, severity, STATUS, STATUS_META } from './engine/evaluate.js';
-import { todayIso, addDays, isValidIsoDate } from './engine/dates.js';
+import { todayIso, addDays, isValidIsoDate, daysBetween } from './engine/dates.js';
 import * as store from './store.js';
 import { loadWork, getParentKey, addInternalComment, getStandardIssueType, createIssue, assignIssue, transitionToDone, ISSUE_KEY } from './jira.js';
-import { ownerAlert, workAlert } from './notify.js';
+import { ownerAlert, workAlert, dueSoonNudge } from './notify.js';
 
 const HISTORY_LIMIT = 25;
 
@@ -149,6 +149,33 @@ export async function recheckForIssue(issueKey, ctx = {}, knownParentKey) {
 export async function recheckAll(ctx = {}) {
   const promises = await store.listPromises();
   return recheck(promises.filter((p) => STATUS_META[p.status]?.open), ctx);
+}
+
+const NUDGE_DAYS = 3;
+
+/**
+ * Once a day, remind the promise owner about open promises due within 3 days, even when on track.
+ * `lastNudgedOn` makes sure a promise is nudged at most once per calendar day.
+ */
+export async function nudgeDueSoon(today = todayIso()) {
+  const due = (await store.listPromises()).filter((p) => {
+    if (!STATUS_META[p.status]?.open || p.status === STATUS.BROKEN) return false;
+    const left = daysBetween(today, p.dueDate);
+    return left >= 0 && left <= NUDGE_DAYS && p.lastNudgedOn !== today;
+  });
+  let sent = 0;
+  for (const p of due) {
+    try {
+      await addInternalComment(p.sourceIssueKey, dueSoonNudge(p, daysBetween(today, p.dueDate)));
+      sent += 1;
+    } catch (e) {
+      console.error(`PromiseKeeper: couldn't post the due-soon reminder on ${p.sourceIssueKey}`, e.message);
+      continue;
+    }
+    p.lastNudgedOn = today;
+    await store.savePromise(p);
+  }
+  return sent;
 }
 
 export async function recheckOne(id, actorAccountId) {

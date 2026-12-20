@@ -107,6 +107,19 @@ const badDate = await handler.renegotiatePromise({ payload: { id: p3.id, newDueD
 assert.equal(badDate.ok, false);
 await service.withdraw(p3.id, 'am-1');
 
+// 8d. Due-soon reminder: once per day, even when on track
+add({ key: 'PLAT-7', summary: 'Small fix', type: 'Task', duedate: addDays(t, 1) });
+const p4 = await service.createPromise({ customer: 'Kalahari Bank', commitment: 'Small fix', dueDate: addDays(t, 2), deliveringIssueKey: 'PLAT-7', sourceIssueKey: 'SUP-1' }, 'am-1');
+assert.equal(p4.status, 'ON_TRACK');
+const c0 = J.comments.length;
+const n1 = await service.nudgeDueSoon();
+const n2 = await service.nudgeDueSoon();
+console.log('8d. due-soon reminders: first run', n1, '| same day again', n2, '| comments', J.comments.length - c0);
+assert.equal(n2, 0);
+assert.ok(n1 >= 1);
+assert.equal(J.comments.length - c0, n1);
+await service.withdraw(p4.id, 'am-1');
+
 // 8c. Collapsed panel status: worst first, counted
 const { panelStatus } = await import('../../src/panelStatus.js');
 const ps = await panelStatus({ extension: { issue: { key: 'SUP-1' } } });

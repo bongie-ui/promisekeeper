@@ -36,7 +36,8 @@ export async function onPlanChanged(event) {
 export async function onSchedule() {
   try {
     const results = await service.recheckAll({ cause: 'scheduled' });
-    console.log(`PromiseKeeper: hourly check of ${results.length} promises, ${results.filter((r) => r.changed).length} changed`);
+    const nudged = await service.nudgeDueSoon();
+    console.log(`PromiseKeeper: hourly check of ${results.length} promises, ${results.filter((r) => r.changed).length} changed, ${nudged} due-soon reminders`);
   } catch (e) {
     console.error('PromiseKeeper: hourly check failed', e);
   }

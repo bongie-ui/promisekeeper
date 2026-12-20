@@ -68,7 +68,7 @@ function PromiseForm({ issueKey, accountId, onSaved, onCancel }) {
           Promised date
           <RequiredAsterisk />
         </Label>
-        <DatePicker id="pk-due" value={dueDate} onChange={(v) => setDueDate(v || '')} />
+        <DatePicker id="pk-due" value={dueDate} placeholder="Pick the promised date" onChange={(v) => setDueDate(v || '')} />
       </Stack>
       <Stack space="space.050">
         <Label labelFor="pk-delivering">

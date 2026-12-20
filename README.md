@@ -19,9 +19,13 @@ PromiseKeeper makes each promise a tracked object linked to the Jira work that d
   - It re-checks when the delivering work or any story under it changes, when sprints or versions change, and every hour.
   - When a promise gets worse, it posts an **internal** comment that @mentions the owner on the ticket where the promise was made (customers never see it). It also tells the engineer on the delivering work which customer their change affects.
   - Every promise keeps a history of each status change: who made the change and what changed.
+  - Once a day, it reminds the promise owner about open promises due within 3 days, even when they're on track.
+- **Renegotiate a promise:** when the customer agrees a new date, record it. The card shows "Originally promised 3 Jan, renegotiated to 22 Jan", the history keeps who changed it and why, and the promise is judged against the new date.
+- **Status at a glance:** the collapsed **Customer promises** panel shows the worst status, e.g. "2 at risk", without opening it.
+- **Ask PromiseKeeper:** on an at-risk or broken promise, one click opens Rovo with the PromiseKeeper agent and asks it to draft an honest update for that customer.
 - **Warning on the delivering work:** "This work carries 2 customer promises", shown on the epic and on every story under it.
 - **Promise Ledger** (Apps → Promise Ledger): every promise, filterable by customer and status, a per-customer on-time rate, and a sample-data loader.
-- **Rovo agent** ("PromiseKeeper"): "What have we promised Acme?", "What's at risk this month?", "Draft an honest update for Kalahari Bank." Drafts never invent dates and leave out internal details.
+- **Rovo agent** ("PromiseKeeper"): "What have we promised Acme?", "What's at risk this month?", "Draft an honest update for Kalahari Bank.", "Kalahari agreed 12 January, renegotiate it." Drafts never invent dates, only mention the promised date, and leave out internal details.
 - **MCP tools:** the same read actions are exposed through `rovo:mcp`, so Claude, Cursor or a CI pipeline can ask "is anything we promised at risk?"
 
 All data stays in Forge storage. No external services.
@@ -46,7 +50,14 @@ While developing, `forge tunnel` reloads changes without redeploying.
 1. In Jira, open **Apps → Promise Ledger → Setup and sample data**, enter a project key (for example `PLAT`) and click **Load sample data**. You get four tasks and four promises: on track, at risk, broken and kept.
 2. Open any of those tasks. The **Customer promises** panel on the right shows the promise and its evidence.
 3. Change the task's due date to a later date, then click **Refresh** in the panel (or wait a few seconds). The promise turns **At risk**, and an internal comment @mentions you.
-4. In Rovo chat, pick the **PromiseKeeper** agent and ask "Which customer promises are at risk this month?"
+4. On that promise, click **Renegotiate**, pick a later date and save. It shows "Originally promised …, renegotiated to …" and turns **On track**.
+5. In Rovo chat, pick the **PromiseKeeper** agent and ask "Which customer promises are at risk this month?"
+
+If you can't edit Due date in step 3, your project's edit screen doesn't include it. Move the task to a later sprint instead, or add Due date to the screen in the project settings.
+
+## Demo data for a realistic flow
+
+`npm run seed` builds the data the demo video uses: in `PLAT`, Sprint 14 (active), Sprint 15, release v2.4, and three epics with stories; in a Jira Service Management project `SUP`, three customer requests. It is safe to run twice. Copy `.env.example` to `.env` and fill in your site, email and API token first. It prints the three promises to log from each request's **Customer promises** panel.
 
 ## The demo flow (with a real epic)
 
@@ -61,7 +72,7 @@ While developing, `forge tunnel` reloads changes without redeploying.
 ## Tests
 
 ```bash
-npm test           # 23 unit tests for the promise engine
+npm test           # 24 unit tests for the promise engine
 npm run test:sim   # end-to-end scenario against a simulated Jira and Forge storage
 npm run check      # both
 ```
@@ -76,11 +87,15 @@ src/service.js             create, re-check, notify, ledger, sample data
 src/jira.js                Jira REST calls; finds the site's Sprint and Flagged fields
 src/store.js               Forge KVS storage and per-issue index
 src/notify.js              internal comment content (ADF)
-src/triggers.js            issue, sprint, version and hourly handlers
+src/triggers.js            issue, sprint, version and hourly handlers (plus the daily due-soon reminder)
+src/panelStatus.js         worst status on the collapsed "Customer promises" panel
 src/actions.js             Rovo actions (also MCP tools)
 src/resolvers.js           UI resolvers
 src/frontend/issue.jsx     "Customer promises" panel on every issue
 src/frontend/ledger.jsx    Promise Ledger page
+src/frontend/shared.jsx    promise card (renegotiate, Ask PromiseKeeper, history)
+scripts/seed-demo.mjs      demo data for the video (npm run seed)
+static/icons/              agent icon
 ```
 
 ## Limits worth knowing

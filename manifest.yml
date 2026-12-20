@@ -41,6 +41,7 @@ modules:
   rovo:agent:
     - key: promisekeeper-agent
       name: PromiseKeeper
+      icon: resource:agent-icon;promisekeeper.svg
       description: Tracks what your company promised customers and whether the Jira
         work behind each promise will land in time. Drafts honest customer
         updates.
@@ -245,6 +246,8 @@ resources:
     path: src/frontend/issue.jsx
   - key: ledger-ui
     path: src/frontend/ledger.jsx
+  - key: agent-icon
+    path: static/icons
 
 permissions:
   scopes:
