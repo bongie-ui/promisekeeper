@@ -5,6 +5,21 @@
   "main": "src/index.js",
   "private": true,
   "license": "MIT",
+  "author": "Bonginkosi Fuyana",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bongie-ui/promisekeeper.git"
+  },
+  "homepage": "https://github.com/bongie-ui/promisekeeper#readme",
+  "keywords": [
+    "atlassian",
+    "forge",
+    "jira",
+    "jira-service-management",
+    "rovo",
+    "mcp",
+    "customer-success"
+  ],
   "scripts": {
     "test": "node --test src/engine/*.test.js",
     "lint": "forge lint",

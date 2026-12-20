@@ -3,3 +3,10 @@
 .env
 node_modules/
 test/sim/.run.mjs
+
+# Local working notes (not part of the app)
+CLAUDE.md
+TODO.md
+SUBMISSION.md
+VIDEO_SCRIPT.md
+.claude/

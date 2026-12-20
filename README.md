@@ -1,5 +1,10 @@
 # PromiseKeeper for Jira
 
+[![Check](https://github.com/bongie-ui/promisekeeper/actions/workflows/check.yml/badge.svg)](https://github.com/bongie-ui/promisekeeper/actions/workflows/check.yml)
+![Forge](https://img.shields.io/badge/Atlassian-Forge-0052CC)
+![Runs on Atlassian](https://img.shields.io/badge/Runs%20on-Atlassian-0C66E4)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
 **Catch broken customer promises before your customer does.**
 
 Support agents and account managers promise customers things every day: "fixed by 1 March", "in the Q2 release". Those promises live in ticket replies, Slack and people's heads, while the work that has to deliver them lives in Jira and keeps moving. When an engineer drags an epic into the next sprint, nobody tells the person who made the promise. The customer finds out first.
@@ -94,7 +99,7 @@ src/resolvers.js           UI resolvers
 src/frontend/issue.jsx     "Customer promises" panel on every issue
 src/frontend/ledger.jsx    Promise Ledger page
 src/frontend/shared.jsx    promise card (renegotiate, Ask PromiseKeeper, history)
-scripts/seed-demo.mjs      demo data for the video (npm run seed)
+scripts/seed-demo.mjs      realistic demo data (npm run seed)
 static/icons/              agent icon
 ```
 
@@ -103,3 +108,11 @@ static/icons/              agent icon
 - One delivering issue per promise. Use an epic when several stories deliver it.
 - Version release dates and sprint dates are re-checked on sprint and version events, and hourly.
 - On Jira Service Management requests, comments are posted as internal notes. Customers never see PromiseKeeper's comments.
+
+## Privacy and terms
+
+PromiseKeeper keeps all its data in Forge storage on your Atlassian site and makes no outside calls. See the [privacy policy](docs/privacy.md) and [terms of service](docs/terms.md).
+
+## License
+
+[MIT](LICENSE) © 2026 Bonginkosi Fuyana. Built for Atlassian Codegeist 2026.
