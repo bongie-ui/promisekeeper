@@ -100,8 +100,21 @@ function changeValue(v) {
 /** "Sprint: Sprint 14 → Sprint 15; Due date: 2026-03-10 → 2026-03-20" */
 export function describeChange(changelog) {
   const items = changelog?.items || [];
-  const parts = items
-    .filter((i) => TRACKED_FIELDS[i.field])
-    .map((i) => `${TRACKED_FIELDS[i.field]}: ${changeValue(i.fromString)} → ${changeValue(i.toString)}`);
+  const parts = items.filter((i) => TRACKED_FIELDS[i?.field]).map(describeItem);
   return parts.length ? parts.slice(0, 3).join('; ') : null;
+}
+
+// Changelog items may lack fromString/toString (for example a sprint moved on the backlog only
+// carries sprint IDs). Read own properties only, so a missing "toString" never resolves to
+// Object.prototype.toString.
+const own = (o, k) => (Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined);
+const isIdList = (v) => typeof v === 'string' && /^\d+(\s*,\s*\d+)*$/.test(v.trim());
+
+function describeItem(item) {
+  const label = TRACKED_FIELDS[item.field];
+  const from = own(item, 'fromString') ?? own(item, 'from');
+  const to = own(item, 'toString') ?? own(item, 'to');
+  if ((from == null || from === '') && (to == null || to === '')) return `${label} changed`;
+  if (label === 'Sprint' && (isIdList(from) || isIdList(to))) return `${label} changed`;
+  return `${label}: ${changeValue(from)} → ${changeValue(to)}`;
 }

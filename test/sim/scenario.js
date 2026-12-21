@@ -120,6 +120,17 @@ assert.ok(n1 >= 1);
 assert.equal(J.comments.length - c0, n1);
 await service.withdraw(p4.id, 'am-1');
 
+// 8e. Change descriptions never leak Object.prototype.toString
+const { describeChange } = await import('../../src/notify.js');
+const d1 = describeChange({ items: [{ field: 'Sprint', from: '5206', to: '5207' }] });
+const d2 = describeChange({ items: [{ field: 'Sprint', fromString: 'Sprint 14', toString: 'Sprint 15' }] });
+const d3 = describeChange({ items: [{ field: 'duedate', fromString: '2026-12-29 00:00:00.0', toString: '2027-01-19 00:00:00.0' }] });
+const d4 = describeChange({ items: [{ field: 'Sprint' }] });
+console.log('8e. change text:', d1, '|', d2, '|', d3, '|', d4);
+for (const d of [d1, d2, d3, d4]) assert.ok(d && !/function|native code/.test(d));
+assert.equal(d2, 'Sprint: Sprint 14 → Sprint 15');
+assert.equal(d1, 'Sprint changed');
+
 // 8c. Collapsed panel status: worst first, counted
 const { panelStatus } = await import('../../src/panelStatus.js');
 const ps = await panelStatus({ extension: { issue: { key: 'SUP-1' } } });
